@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:m_pay/components/list_container.dart';
+import 'package:m_pay/core/qpos_service.dart';
 import 'package:m_pay/features/payment/payment_waiting_screen.dart';
 
 class ExternalPaymentView extends StatefulWidget {
@@ -26,13 +27,37 @@ class _ExternalPaymentViewState extends State<ExternalPaymentView> {
     return joined.split('').reversed.join();
   }
 
-  void _onConfirm() {
-    final formatted = _formatAmount(_amount);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentWaitingScreen(amount: '$formatted ₮'),
-      ),
-    );
+  Future<void> _onConfirm() async {
+    try {
+      // Check if device is connected
+      final isConnected = await QPosService().checkConnection();
+      if (!isConnected) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Төхөөрөмж холбогдоогүй байна.')),
+          );
+        }
+        return;
+      }
+
+      final formatted = _formatAmount(_amount);
+      if (mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PaymentWaitingScreen(
+              amount: '$formatted ₮',
+              amountValue: int.parse(_amount),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Алдаа гарлаа: $e')),
+        );
+      }
+    }
   }
 
   void _onCancel() {

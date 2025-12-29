@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:m_pay/components/list_container.dart';
+import 'package:m_pay/features/settings/models/device_info.dart';
 
-class DeviceView extends StatefulWidget {
-  const DeviceView({super.key});
+class DeviceView extends StatelessWidget {
+  final DeviceInfo deviceInfo;
+  final VoidCallback onUpdatePressed;
 
-  @override
-  State<DeviceView> createState() => _DeviceViewState();
-}
-
-class _DeviceViewState extends State<DeviceView> {
-  void _onUpdate() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Шинэчлэгдлээ')));
-  }
+  const DeviceView({
+    super.key,
+    required this.deviceInfo,
+    required this.onUpdatePressed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +24,10 @@ class _DeviceViewState extends State<DeviceView> {
             ListContainer(
               title: "Төхөөрөмжийн мэдээлэл",
               items: [
-                ListItem(label: 'Serial ID:', value: "18319091298190"),
-                ListItem(label: 'Device type:', value: "CR100D"),
-                ListItem(label: 'Firmware version:', value: "1.2.0"),
-                ListItem(label: 'Bettery level:', value: "99%"),
+                ListItem(label: 'Serial ID:', value: deviceInfo.serialNo),
+                ListItem(label: 'Device type:', value: deviceInfo.deviceType),
+                ListItem(label: 'Firmware version:', value: deviceInfo.firmwareVersion),
+                ListItem(label: 'Bettery level:', value: deviceInfo.batteryPercentage),
               ],
             ),
 
@@ -40,12 +37,12 @@ class _DeviceViewState extends State<DeviceView> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _onUpdate,
+                onPressed: onUpdatePressed,
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
-                  'Мэдээлэл татах',
+                  'Шинэчлэх',
                   style: GoogleFonts.notoSans(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,

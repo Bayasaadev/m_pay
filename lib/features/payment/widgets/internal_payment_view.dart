@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:m_pay/core/qpos_service.dart';
 import 'package:m_pay/features/payment/payment_waiting_screen.dart';
 
 class InternalPaymentView extends StatefulWidget {
@@ -49,29 +50,58 @@ class _InternalPaymentViewState extends State<InternalPaymentView> {
     return joined.split('').reversed.join();
   }
 
-  void _onPay() {
-    final formatted = _formatAmount(_amount);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentWaitingScreen(amount: '$formatted ₮'),
-      ),
-    );
+  Future<void> _onPay() async {
+    try {
+      // Check if device is connected
+      final isConnected = await QPosService().checkConnection();
+      if (!isConnected) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Төхөөрөмж холбогдоогүй байна.')),
+          );
+        }
+        return;
+      }
+
+      final formatted = _formatAmount(_amount);
+      if (mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PaymentWaitingScreen(
+              amount: '$formatted ₮',
+              amountValue: int.parse(_amount),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Алдаа гарлаа: $e')),
+        );
+      }
+    }
   }
 
   Widget _key(String label, {Widget? child, VoidCallback? onTap}) {
     final theme = Theme.of(context);
+    final screenHeight = MediaQuery.of(context).size.height;
+    final isSmallScreen = screenHeight < 600;
 
     Widget content;
     if (child != null) {
       content = IconTheme(
-        data: IconThemeData(color: theme.colorScheme.primary, size: 32),
+        data: IconThemeData(
+          color: theme.colorScheme.primary,
+          size: isSmallScreen ? 20 : 32,
+        ),
         child: child,
       );
     } else {
       content = Text(
         label,
         style: GoogleFonts.outfit(
-          fontSize: 32,
+          fontSize: isSmallScreen ? 24 : 32,
           fontWeight: FontWeight.w600,
           color: theme.colorScheme.primary,
         ),
@@ -80,13 +110,15 @@ class _InternalPaymentViewState extends State<InternalPaymentView> {
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: EdgeInsets.all(isSmallScreen ? 4 : 8),
         child: TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(
             backgroundColor: Colors.transparent,
             foregroundColor: theme.colorScheme.primary,
-            padding: const EdgeInsets.symmetric(vertical: 18),
+            padding: EdgeInsets.symmetric(
+              vertical: isSmallScreen ? 14 : 18,
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -100,90 +132,110 @@ class _InternalPaymentViewState extends State<InternalPaymentView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final screenHeight = MediaQuery.of(context).size.height;
+    final isSmallScreen = screenHeight < 700; // Lower threshold for better responsiveness
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: Column(
-          children: [
-            const SizedBox(height: 8),
-            Text(
-              'Дүн оруулна уу',
-              style: GoogleFonts.notoSans(
-                fontSize: 14,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${_formatAmount(_amount)} ₮',
-              style: GoogleFonts.outfit(
-                fontSize: 48,
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            // keypad centered in middle
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        _key('1', onTap: () => _append('1')),
-                        _key('2', onTap: () => _append('2')),
-                        _key('3', onTap: () => _append('3')),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        _key('4', onTap: () => _append('4')),
-                        _key('5', onTap: () => _append('5')),
-                        _key('6', onTap: () => _append('6')),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        _key('7', onTap: () => _append('7')),
-                        _key('8', onTap: () => _append('8')),
-                        _key('9', onTap: () => _append('9')),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        _key('0', onTap: () => _append('0')),
-                        _key('00', onTap: () => _append('00')),
-                        _key(
-                          'bs',
-                          child: const Icon(Icons.backspace),
-                          onTap: _backspace,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSmallScreen ? 16 : 20,
+          vertical: isSmallScreen ? 12 : 20,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final buttonHeight = isSmallScreen ? 50.0 : 60.0;
+            final spacing = isSmallScreen ? 8.0 : 16.0;
 
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _onPay,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Төлөх',
+            return Column(
+              children: [
+                SizedBox(height: spacing),
+                Text(
+                  'Дүн оруулна уу',
                   style: GoogleFonts.notoSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
+                    fontSize: isSmallScreen ? 13 : 15,
+                    color: theme.colorScheme.secondary,
                   ),
                 ),
-              ),
-            ),
-          ],
+                SizedBox(height: spacing),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${_formatAmount(_amount)} ₮',
+                    style: GoogleFonts.outfit(
+                      fontSize: isSmallScreen ? 40 : 52,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                // Flexible keypad area that adapts to available space
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              _key('1', onTap: () => _append('1')),
+                              _key('2', onTap: () => _append('2')),
+                              _key('3', onTap: () => _append('3')),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              _key('4', onTap: () => _append('4')),
+                              _key('5', onTap: () => _append('5')),
+                              _key('6', onTap: () => _append('6')),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              _key('7', onTap: () => _append('7')),
+                              _key('8', onTap: () => _append('8')),
+                              _key('9', onTap: () => _append('9')),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              _key('0', onTap: () => _append('0')),
+                              _key('00', onTap: () => _append('00')),
+                              _key(
+                                'bs',
+                                child: const Icon(Icons.backspace),
+                                onTap: _backspace,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: spacing),
+                SizedBox(
+                  width: double.infinity,
+                  height: buttonHeight,
+                  child: ElevatedButton(
+                    onPressed: _amount != '0' ? _onPay : null,
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        vertical: isSmallScreen ? 8.0 : 10.0,
+                      ),
+                    ),
+                    child: Text(
+                      'Төлөх',
+                      style: GoogleFonts.notoSans(
+                        fontSize: isSmallScreen ? 15.0 : 17.0,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

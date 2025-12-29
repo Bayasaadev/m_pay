@@ -19,8 +19,11 @@ class PaymentScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [InternalPaymentView(), ExternalPaymentView()],
+        body: TabBarView(
+          children: [
+            const InternalPaymentView(),
+            const ExternalPaymentView(),
+          ],
         ),
       ),
     );

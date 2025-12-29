@@ -4,11 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 class PincodeView extends StatefulWidget {
   final String amount;
   final VoidCallback onComplete;
+  final VoidCallback? onError;
 
   const PincodeView({
     super.key,
     required this.amount,
     required this.onComplete,
+    this.onError,
   });
 
   @override
@@ -35,11 +37,30 @@ class _PincodeViewState extends State<PincodeView> {
   }
 
   Future<void> _submit() async {
-    // close sheet then call onComplete to navigate
-    Navigator.of(context).pop();
-    // small delay so sheet pop animation can start
-    await Future.delayed(const Duration(milliseconds: 100));
-    widget.onComplete();
+    // Validate PIN - only accept "5555" for demo
+    if (_pin == '5555') {
+      // close sheet then call onComplete to navigate
+      Navigator.of(context).pop();
+      // small delay so sheet pop animation can start
+      await Future.delayed(const Duration(milliseconds: 100));
+      widget.onComplete();
+    } else {
+      // ❌ Wrong PIN - call onError callback if provided
+      if (widget.onError != null) {
+        Navigator.of(context).pop();
+        await Future.delayed(const Duration(milliseconds: 100));
+        widget.onError!();
+      } else {
+        // Fallback: show error and clear PIN
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Буруу пин код')),
+          );
+        }
+        // Clear PIN after wrong attempt
+        setState(() => _pin = '');
+      }
+    }
   }
 
   Widget _key(String label, {Widget? child, VoidCallback? onTap}) {

@@ -42,3 +42,11 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation(files("libs/dspread_pos_sdk_8.2.0.aar"))
+
+    // Required by the dspread AAR resources (AppCompat styles and Material attributes)
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.8.0")
+}
